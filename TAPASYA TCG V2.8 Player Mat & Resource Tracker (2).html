@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0d0c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>TAPASYA TCG V2.8 — Player Mat &amp; Resource Tracker</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & Cinzel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Custom Theme -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        obsidian: '#0f0d0c',
+                        surface: '#1b1715',
+                        surfaceHover: '#26201d',
+                        borderSubtle: '#2a2320',
+                        saffron: '#f59e0b',
+                        saffronDark: '#d97706',
+                        prana: '#f43f5e',
+                        raksha: '#14b8a6',
+                        kavacha: '#f59e0b',
+                        atman: '#fbbf24',
+                        tapasya: '#a78bfa',
+                        damage: '#fb923c',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0f0d0c;
+            color: #f3ede6;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .tap-btn:active {
+            transform: scale(0.95);
+        }
+        .stat-card {
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .status-active {
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-saffron selection:text-obsidian">
+
+    <!-- Main App Container -->
+    <div id="app" class="w-full max-w-md mx-auto flex flex-col min-h-screen px-3 pt-3 pb-16">
+
+        <!-- 1. TOP HEADER & AUTOMATIC ATMAN BAR -->
+        <header class="bg-surface border border-borderSubtle rounded-2xl p-3 mb-2.5 shadow-lg">
+            <!-- Title & Utility Icons -->
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                    <!-- Minimal SVG Flame Emblem -->
+                    <svg class="w-6 h-6 text-saffron shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2c1.5 3 4 5.5 4 9a4 4 0 1 1-8 0c0-3.5 2.5-6 4-9z"/>
+                        <path d="M5 17c2-1 4.5-1 7 0 2.5-1 5-1 7 0"/>
+                        <path d="M3 20c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0"/>
+                    </svg>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <h1 class="font-display font-bold text-base tracking-wider text-saffron truncate">TAPASYA</h1>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-saffron/15 border border-saffron/40 text-saffron shrink-0">V2.8</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons: Player Aid, Settings, Reset -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="open-aid-btn" title="Player Aid &amp; Rules" aria-label="Player Aid" class="tap-btn p-2 rounded-xl bg-obsidian/80 border border-borderSubtle text-saffron hover:border-saffron/60 transition">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </button>
+                    <button id="open-settings-btn" title="Starting Values Settings" aria-label="Settings" class="tap-btn p-2 rounded-xl bg-obsidian/80 border border-borderSubtle text-stone-300 hover:text-saffron hover:border-saffron/50 transition">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                    <button id="open-reset-btn" title="Reset Match" aria-label="Reset Match" class="tap-btn p-2 rounded-xl bg-prana/15 border border-prana/40 text-prana hover:bg-prana/25 transition">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Turn Counter, Automatic Read-Only ATMAN Indicator & Next Turn Button -->
+            <div class="flex items-center gap-2">
+                <!-- Turn Counter with Undo "-" -->
+                <div class="flex items-center bg-obsidian border border-borderSubtle rounded-xl p-1 shrink-0">
+                    <button id="turn-dec" title="Undo Turn" aria-label="Decrease Turn" class="tap-btn w-7 h-9 flex items-center justify-center rounded-lg bg-surface hover:bg-surfaceHover text-stone-400 hover:text-stone-100 font-bold text-base transition">−</button>
+                    <div class="px-2.5 text-center leading-tight">
+                        <div class="text-[9px] uppercase tracking-wider text-stone-400 font-semibold">Turn</div>
+                        <div id="turn-value" class="text-sm font-extrabold text-stone-100">1</div>
+                    </div>
+                </div>
+
+                <!-- Automatic Read-Only ATMAN Indicator -->
+                <div class="flex-1 bg-obsidian border border-atman/45 rounded-xl px-2.5 py-1.5 shadow-[0_0_12px_rgba(245,158,11,0.12)] min-w-0">
+                    <div class="flex items-center justify-between gap-1 leading-tight mb-1">
+                        <span class="text-[9px] uppercase tracking-wider text-atman font-bold">ATMAN</span>
+                        <span id="atman-header-value" class="text-xs font-extrabold text-atman">4 / 10</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-surface rounded-full overflow-hidden border border-atman/25">
+                        <div id="atman-header-bar" class="h-full bg-gradient-to-r from-saffronDark to-atman shadow-[0_0_8px_rgba(245,158,11,0.7)] transition-all duration-300" style="width: 40%"></div>
+                    </div>
+                </div>
+
+                <!-- Prominent Next Turn Button -->
+                <button id="next-turn-btn" class="tap-btn shrink-0 h-11 px-3 rounded-xl bg-gradient-to-r from-saffronDark to-saffron text-obsidian font-display font-bold text-xs tracking-wider shadow-lg shadow-saffron/20 hover:brightness-110 transition flex items-center justify-center gap-1">
+                    <span>Next Turn</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. ACTIVE HERO CARD -->
+        <section id="active-hero-card" class="bg-surface border border-saffron/30 rounded-2xl p-3 mb-2.5 shadow-md">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Active Hero</span>
+                        <span id="hero-max-kavacha-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-kavacha/15 border border-kavacha/35 text-kavacha">Max Kavacha: 4</span>
+                    </div>
+                    <h2 id="active-hero-name" class="font-display font-bold text-lg text-stone-100 leading-tight">Arjuna</h2>
+                    <p id="active-hero-ability" class="text-xs text-stone-300 mt-1 leading-snug">
+                        Offence cards deal 2 additional damage - once per turn. Costs (1) Atman to activate this ability.
+                    </p>
+                </div>
+                <button id="open-hero-picker-btn" class="tap-btn shrink-0 px-3 py-2 rounded-xl bg-saffron/15 border border-saffron/45 text-saffron text-xs font-bold hover:bg-saffron/25 transition">
+                    Change Hero
+                </button>
+            </div>
+        </section>
+
+        <!-- Dismissible Burn Quick-Apply Banner -->
+        <div id="burn-banner" class="hidden mb-2.5 bg-prana/15 border border-prana/50 rounded-2xl p-2.5 flex items-center justify-between gap-2 animate-slide-up">
+            <div class="text-xs text-stone-100 leading-snug">
+                <span class="font-bold text-prana">Burn active:</span> Take 1 damage directly to Prana
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="apply-burn-dmg-btn" class="tap-btn px-2.5 py-1.5 rounded-lg bg-prana text-white text-xs font-bold shadow">
+                    Apply -1 Prana
+                </button>
+                <button id="dismiss-burn-banner-btn" aria-label="Dismiss" class="tap-btn p-1 text-stone-400 hover:text-stone-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. RESOURCE COUNTERS GRID (5 dynamic counters, NO manual Atman card) -->
+        <main class="grid grid-cols-2 gap-2.5 mb-2.5" id="resource-grid">
+            <!-- Dynamically rendered via JS -->
+        </main>
+
+        <!-- 4. STATUS & BUFF TOGGLES -->
+        <section class="bg-surface border border-borderSubtle rounded-2xl p-3 mb-2.5 shadow-md">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400">Statuses &amp; Buffs</h2>
+                <button id="toggle-add-status-btn" class="tap-btn text-xs font-semibold text-saffron hover:underline">+ Custom</button>
+            </div>
+
+            <!-- Add Custom Status Form -->
+            <form id="add-status-form" class="hidden flex gap-2 mb-2.5">
+                <input id="custom-status-input" type="text" placeholder="e.g. Stunned / Aura" maxlength="24" class="flex-1 bg-obsidian border border-borderSubtle rounded-xl px-3 py-1.5 text-sm text-stone-100 focus:outline-none focus:border-saffron" />
+                <button type="submit" class="tap-btn px-3 py-1.5 rounded-xl bg-saffron text-obsidian font-bold text-xs">Add</button>
+            </form>
+
+            <!-- Toggleable Status Pill Chips -->
+            <div id="status-chips-container" class="flex flex-wrap gap-2">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Quick Debuff Rule Hints -->
+            <div class="mt-2.5 pt-2 border-t border-borderSubtle/60 space-y-1 text-[10px] text-stone-400 leading-tight">
+                <div><span class="font-bold text-damage">Burn:</span> 1 Prana dmg/turn at Draw Phase; Tapasya costs +1 Atman.</div>
+                <div><span class="font-bold text-raksha">Poison:</span> 1 dmg (Raksha then Prana) per Atman-costing card played.</div>
+                <div><span class="font-bold text-prana">Heal Block:</span> Cannot restore Prana.</div>
+            </div>
+        </section>
+
+        <!-- 5. PERSISTENT PLAYTEST LOG -->
+        <section class="bg-surface border border-borderSubtle rounded-2xl shadow-md overflow-hidden">
+            <button id="toggle-log-btn" class="w-full flex items-center justify-between px-3.5 py-3 text-left hover:bg-surfaceHover transition">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Playtest Log</span>
+                    <span id="log-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-obsidian border border-borderSubtle text-saffron">0</span>
+                </div>
+                <svg id="log-chevron" class="w-4 h-4 text-stone-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+
+            <div id="log-panel-content" class="px-3.5 pb-3.5 border-t border-borderSubtle/70">
+                <!-- Quick Note Input -->
+                <form id="quick-note-form" class="flex gap-2 mt-3 mb-2.5">
+                    <input id="quick-note-input" type="text" placeholder="Add playtest note or card interaction..." class="flex-1 bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500 focus:outline-none focus:border-saffron" />
+                    <button type="submit" class="tap-btn px-3 py-2 rounded-xl bg-saffron/20 border border-saffron/50 text-saffron font-bold text-xs hover:bg-saffron/30 transition">Log</button>
+                </form>
+
+                <!-- Log Actions -->
+                <div class="flex items-center justify-end gap-2 mb-2">
+                    <button id="copy-log-btn" class="tap-btn px-2.5 py-1 rounded-lg bg-obsidian border border-borderSubtle text-[11px] font-semibold text-stone-300 hover:border-saffron hover:text-saffron transition">
+                        Copy Log
+                    </button>
+                    <button id="clear-log-btn" class="tap-btn px-2.5 py-1 rounded-lg bg-obsidian border border-borderSubtle text-[11px] font-semibold text-prana hover:border-prana transition">
+                        Clear Log
+                    </button>
+                </div>
+
+                <!-- Scrollable Log Entries -->
+                <div id="log-entries" class="max-h-56 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-message" class="bg-stone-800 border border-saffron/60 text-stone-100 text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+            Notification
+        </div>
+    </div>
+
+    <!-- HERO PICKER MODAL -->
+    <div id="hero-picker-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-surface border border-borderSubtle rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-borderSubtle shrink-0">
+                <div>
+                    <h3 class="font-display font-bold text-lg text-saffron">Choose Hero</h3>
+                    <p class="text-[11px] text-stone-400">Turn 1 applies starting stats. Mid-match keeps counters.</p>
+                </div>
+                <button id="close-hero-picker-btn" class="tap-btn p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-obsidian">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="hero-picker-list" class="p-3.5 overflow-y-auto space-y-2.5">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- PLAYER AID MODAL (3-Tab Drawer) -->
+    <div id="player-aid-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-surface border border-borderSubtle rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl animate-slide-up">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-borderSubtle shrink-0">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-saffron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <h3 class="font-display font-bold text-lg text-saffron">V2.8 Player Aid</h3>
+                </div>
+                <button id="close-aid-btn" class="tap-btn p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-obsidian">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="grid grid-cols-3 gap-1 p-2 bg-obsidian/60 border-b border-borderSubtle shrink-0">
+                <button data-aid-tab="turn" class="aid-tab-btn tap-btn py-2 px-1 rounded-xl text-xs font-bold bg-saffron text-obsidian transition">Turn Flow</button>
+                <button data-aid-tab="combat" class="aid-tab-btn tap-btn py-2 px-1 rounded-xl text-xs font-semibold text-stone-300 hover:bg-surface transition">Combat</button>
+                <button data-aid-tab="rules" class="aid-tab-btn tap-btn py-2 px-1 rounded-xl text-xs font-semibold text-stone-300 hover:bg-surface transition">Core Rules</button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="p-4 overflow-y-auto text-xs text-stone-200 space-y-3 leading-relaxed">
+                <!-- Tab 1: Turn Flow -->
+                <div id="aid-tab-turn" class="aid-tab-content space-y-3">
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3">
+                        <div class="font-bold text-saffron uppercase tracking-wider text-[11px] mb-1">Turn Order</div>
+                        <p>Flip a coin to determine who takes the first turn. At the end of each turn, pass the Turn Token to the opponent.</p>
+                    </div>
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-2">
+                        <div>
+                            <span class="font-bold text-saffron">1. Draw Phase</span>
+                            <p class="text-stone-300">Resolve start-of-turn effects (e.g., <strong>Burn</strong> deals 1 Prana damage). Refill <strong>Atman</strong> to the new Turn Cap (+1 each turn, max 10). Draw 1 card from the main deck.</p>
+                        </div>
+                        <div class="border-t border-borderSubtle/70 pt-2">
+                            <span class="font-bold text-saffron">2. Play Phase</span>
+                            <p class="text-stone-300">Play cards by spending Atman, activate your Hero ability, and spend 3 Tapasya points to draw a Divya Astra. If <strong>Poison</strong> is active, take 1 dmg (Raksha then Prana) per Atman-costing card played.</p>
+                        </div>
+                        <div class="border-t border-borderSubtle/70 pt-2">
+                            <span class="font-bold text-saffron">3. End Phase</span>
+                            <p class="text-stone-300">Discard down to the Hand Limit (10 cards) if exceeded. Unused Atman does <strong>not</strong> carry over. Decrement turn-tracked debuffs and pass the Turn Token.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Combat -->
+                <div id="aid-tab-combat" class="aid-tab-content hidden space-y-3">
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3">
+                        <div class="font-bold text-saffron uppercase tracking-wider text-[11px] mb-1.5">Damage Resolution Order</div>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                            <span class="px-2 py-1 rounded bg-kavacha/15 border border-kavacha/40 text-kavacha">Kavacha</span>
+                            <span class="text-saffron">→</span>
+                            <span class="px-2 py-1 rounded bg-raksha/15 border border-raksha/40 text-raksha">Raksha</span>
+                            <span class="text-saffron">→</span>
+                            <span class="px-2 py-1 rounded bg-prana/15 border border-prana/40 text-prana">Prana</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-2">
+                        <div class="font-bold text-saffron uppercase tracking-wider text-[11px]">Status &amp; Keyword Definitions</div>
+                        <p><strong class="text-damage">Burn:</strong> 1 Prana damage per turn at Draw Phase; Tapasya costs +1 Atman.</p>
+                        <p><strong class="text-stone-100">Pierce:</strong> Bypasses Raksha and deals remaining damage directly to Prana.</p>
+                        <p><strong class="text-raksha">Raksha Break:</strong> Destroys/removes the target's Raksha.</p>
+                        <p><strong class="text-kavacha">Kavacha Break:</strong> Destroys/removes the target's Kavacha.</p>
+                        <p><strong class="text-raksha">Poison:</strong> 1 damage (Raksha then Prana) per Atman-costing card played in Play Phase.</p>
+                        <p><strong class="text-prana">Heal Block:</strong> Cannot restore Prana while active.</p>
+                        <p><strong class="text-prana">True Damage:</strong> Ignores both Kavacha and Raksha, hitting Prana directly.</p>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Core Rules -->
+                <div id="aid-tab-rules" class="aid-tab-content hidden space-y-3">
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-saffron uppercase tracking-wider text-[11px] mb-1">Deck &amp; Atman Limits</div>
+                        <p><strong class="text-stone-100">Hand Limit:</strong> 10 cards maximum at End Phase.</p>
+                        <p><strong class="text-stone-100">Starting Hand:</strong> 4 main deck cards + Tapasya.</p>
+                        <p><strong class="text-stone-100">Atman Buildup:</strong> Starts at 4 on Turn 1, increases by +1 per turn up to 10 (Turn 7+). Unused Atman does not carry over.</p>
+                    </div>
+
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-tapasya uppercase tracking-wider text-[11px] mb-1">Tapasya Rules</div>
+                        <p>Every <strong>5 direct Prana damage</strong> dealt grants <strong>+1 Tapasya</strong> point (excess damage carries over toward the next 5).</p>
+                        <p>Tapasya cost is <strong>4 Atman</strong> (<strong>5 if Burned</strong>). Spend <strong>3 Tapasya</strong> to draw a <strong>Divya Astra</strong>.</p>
+                    </div>
+
+                    <div class="bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-1.5">
+                        <div class="font-bold text-saffron uppercase tracking-wider text-[11px] mb-1">Divya Astra Rules</div>
+                        <p><strong class="text-stone-100">Max Held:</strong> 2 Divya Astras at a time.</p>
+                        <p><strong class="text-stone-100">Play Limit:</strong> 1 Divya Astra played per turn.</p>
+                        <p><strong class="text-stone-100">Active Ability:</strong> Discard a card to trigger the Divya Astra's Active effect.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM RESET MODAL -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-xs p-5 shadow-2xl">
+            <h3 class="font-display font-bold text-lg text-saffron mb-1.5">Reset Match?</h3>
+            <p class="text-sm text-stone-300 mb-5">Turn will reset to 1 (Atman 4/10), statuses will clear, and resources will restore to default starting values for <span id="reset-hero-name" class="font-bold text-saffron">Arjuna</span>.</p>
+            <div class="flex gap-2.5">
+                <button id="cancel-reset-btn" class="tap-btn flex-1 py-2.5 rounded-xl bg-obsidian border border-borderSubtle text-sm font-semibold text-stone-300">Cancel</button>
+                <button id="confirm-reset-btn" class="tap-btn flex-1 py-2.5 rounded-xl bg-prana text-white text-sm font-bold shadow-lg shadow-prana/20">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATUS TURNS MODAL -->
+    <div id="status-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-xs p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-1.5">
+                <h3 id="status-modal-title" class="font-display font-bold text-lg text-saffron">Status</h3>
+                <button id="close-status-modal-btn" class="text-stone-400 hover:text-stone-100 p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p id="status-modal-hint" class="text-[11px] text-stone-400 mb-2 leading-snug"></p>
+            <p class="text-xs text-stone-300 mb-3">
+                Current: <span id="status-modal-current" class="font-bold text-stone-100">Inactive</span>
+            </p>
+
+            <!-- Quick Turn Buttons (1–5) -->
+            <div class="grid grid-cols-5 gap-1.5 mb-3">
+                <button type="button" data-add-turns="1" class="tap-btn py-2.5 rounded-xl bg-obsidian border border-borderSubtle hover:border-saffron text-saffron font-bold text-sm transition">+1</button>
+                <button type="button" data-add-turns="2" class="tap-btn py-2.5 rounded-xl bg-obsidian border border-borderSubtle hover:border-saffron text-saffron font-bold text-sm transition">+2</button>
+                <button type="button" data-add-turns="3" class="tap-btn py-2.5 rounded-xl bg-obsidian border border-borderSubtle hover:border-saffron text-saffron font-bold text-sm transition">+3</button>
+                <button type="button" data-add-turns="4" class="tap-btn py-2.5 rounded-xl bg-obsidian border border-borderSubtle hover:border-saffron text-saffron font-bold text-sm transition">+4</button>
+                <button type="button" data-add-turns="5" class="tap-btn py-2.5 rounded-xl bg-obsidian border border-borderSubtle hover:border-saffron text-saffron font-bold text-sm transition">+5</button>
+            </div>
+
+            <!-- Custom Turn Input -->
+            <form id="status-custom-turns-form" class="flex gap-2 mb-3">
+                <input id="status-custom-turns-input" type="number" min="1" max="99" placeholder="Custom turns..." class="flex-1 bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-sm text-stone-100 focus:outline-none focus:border-saffron" />
+                <button type="submit" class="tap-btn px-3.5 py-2 rounded-xl bg-saffron text-obsidian font-bold text-xs">Add</button>
+            </form>
+
+            <!-- Clear Button -->
+            <button type="button" id="status-clear-btn" class="tap-btn w-full py-2 rounded-xl bg-prana/15 border border-prana/40 text-prana text-xs font-bold hover:bg-prana/25 transition">
+                Remove / Clear Status
+            </button>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-display font-bold text-lg text-saffron">Starting Defaults</h3>
+                <button id="close-settings-btn" class="text-stone-400 hover:text-stone-100 p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-stone-400 mb-4">Customize base starting values. <span class="text-kavacha font-semibold">Karna overrides Kavacha to 1 (Max 5).</span> Changes apply on next Reset Match.</p>
+
+            <form id="settings-form" class="space-y-2.5">
+                <div id="settings-inputs" class="grid grid-cols-2 gap-2.5">
+                    <!-- Inputs generated via JS -->
+                </div>
+                <div class="flex gap-2.5 pt-3">
+                    <button type="button" id="restore-factory-defaults-btn" class="tap-btn px-3 py-2.5 rounded-xl bg-obsidian border border-borderSubtle text-xs font-semibold text-stone-400 hover:text-stone-200">
+                        V2.8 Reset
+                    </button>
+                    <button type="submit" class="tap-btn flex-1 py-2.5 rounded-xl bg-saffron text-obsidian text-sm font-bold shadow-lg shadow-saffron/20">
+                        Save Defaults
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- APPLICATION LOGIC -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'tapasya_tcg_tracker_v2_8_clean';
+
+            // Exact V2.8 Hero Definitions
+            const HEROES = [
+                {
+                    id: 'Arjuna',
+                    name: 'Arjuna',
+                    ability: 'Offence cards deal 2 additional damage - once per turn. Costs (1) Atman to activate this ability.',
+                    startKavacha: 0,
+                    maxKavacha: 4
+                },
+                {
+                    id: 'Bhima',
+                    name: 'Bhima',
+                    ability: 'Playing Raksha gain cards grant (2) additional Raksha - once per turn.',
+                    startKavacha: 0,
+                    maxKavacha: 4
+                },
+                {
+                    id: 'Bhishma',
+                    name: 'Bhishma',
+                    ability: 'Playing Healing cards grant (2) additional Prana - once per turn.',
+                    startKavacha: 0,
+                    maxKavacha: 4
+                },
+                {
+                    id: 'Krishna',
+                    name: 'Krishna',
+                    ability: 'Each turn, the first card costs (1) Atman less to play.',
+                    startKavacha: 0,
+                    maxKavacha: 4
+                },
+                {
+                    id: 'Duryodhana',
+                    name: 'Duryodhana',
+                    ability: "Each turn, the opponent's first card costs (1) Atman more to play.",
+                    startKavacha: 0,
+                    maxKavacha: 4
+                },
+                {
+                    id: 'Karna',
+                    name: 'Karna',
+                    ability: 'Start the game with 1 Kavacha - Maximum Kavacha limit (+1).',
+                    startKavacha: 1,
+                    maxKavacha: 5
+                }
+            ];
+
+            // 5 Dynamic Resource Counters (Atman is tracked automatically in the header)
+            const RESOURCE_META = [
+                { key: 'prana',   label: 'Prana',   colorClass: 'text-prana',   borderClass: 'border-prana/35',   btnBg: 'bg-prana/15 hover:bg-prana/25 text-prana',     defaultVal: 15, min: 0, max: 20,   hasStep5: true },
+                { key: 'raksha',  label: 'Raksha',  colorClass: 'text-raksha',  borderClass: 'border-raksha/35',  btnBg: 'bg-raksha/15 hover:bg-raksha/25 text-raksha',   defaultVal: 3,  min: 0, max: 10,   hasStep5: true },
+                { key: 'kavacha', label: 'Kavacha', colorClass: 'text-kavacha', borderClass: 'border-kavacha/35', btnBg: 'bg-kavacha/15 hover:bg-kavacha/25 text-kavacha', defaultVal: 0,  min: 0, max: 4,    hasStep5: false },
+                { key: 'tapasya', label: 'Tapasya', colorClass: 'text-tapasya', borderClass: 'border-tapasya/35', btnBg: 'bg-tapasya/15 hover:bg-tapasya/25 text-tapasya', defaultVal: 0,  min: 0, max: null, hasStep5: false },
+                { key: 'damage',  label: 'Direct Damage Dealt', shortLabel: 'Direct Damage Dealt', colorClass: 'text-damage', borderClass: 'border-damage/35', btnBg: 'bg-damage/15 hover:bg-damage/25 text-damage', defaultVal: 0, min: 0, max: null, hasStep5: true, fullWidth: true }
+            ];
+
+            // Default Statuses
+            const DEFAULT_STATUSES = [
+                { id: 'burn',       name: 'Burn',       turns: 0, hint: '1 Prana dmg/turn at Draw Phase; Tapasya costs +1 Atman.' },
+                { id: 'poison',     name: 'Poison',     turns: 0, hint: '1 dmg (Raksha then Prana) per Atman-costing card played.' },
+                { id: 'heal-block', name: 'Heal Block', turns: 0, hint: 'Cannot restore Prana.' }
+            ];
+
+            let activeModalStatusId = null;
+
+            function getAtmanForTurn(turn) {
+                return Math.min(10, 4 + (Number(turn) || 1) - 1);
+            }
+
+            function getFactoryDefaults() {
+                const defs = {};
+                RESOURCE_META.forEach(r => { defs[r.key] = r.defaultVal; });
+                return defs;
+            }
+
+            function getHeroObj(heroId) {
+                return HEROES.find(h => h.id === heroId) || HEROES[0];
+            }
+
+            function getMaxCap(key) {
+                if (key === 'kavacha') {
+                    return getHeroObj(state.hero).maxKavacha;
+                }
+                const meta = RESOURCE_META.find(r => r.key === key);
+                return meta ? meta.max : null;
+            }
+
+            function getHeroStartingValues(heroId) {
+                const hero = getHeroObj(heroId);
+                return {
+                    ...state.defaults,
+                    kavacha: hero.id === 'Karna' ? 1 : state.defaults.kavacha
+                };
+            }
+
+            // Initial State
+            let state = {
+                hero: 'Arjuna',
+                turn: 1,
+                defaults: getFactoryDefaults(),
+                values: getFactoryDefaults(),
+                statuses: JSON.parse(JSON.stringify(DEFAULT_STATUSES)),
+                log: [],
+                logOpen: true
+            };
+
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        state = {
+                            ...state,
+                            ...parsed,
+                            defaults: { ...getFactoryDefaults(), ...(parsed.defaults || {}) },
+                            values: { ...getFactoryDefaults(), ...(parsed.values || {}) },
+                            statuses: Array.isArray(parsed.statuses) ? parsed.statuses : JSON.parse(JSON.stringify(DEFAULT_STATUSES)),
+                            log: Array.isArray(parsed.log) ? parsed.log : []
+                        };
+                    }
+                } catch (e) {
+                    console.warn('Could not load saved state:', e);
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('Could not save state:', e);
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            // Toast Notification
+            let toastTimer = null;
+            function showToast(msg) {
+                const toast = document.getElementById('toast');
+                const toastMsg = document.getElementById('toast-message');
+                toastMsg.textContent = msg;
+                toast.classList.remove('opacity-0');
+                toast.classList.add('opacity-100');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('opacity-100');
+                    toast.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            function getTimeStr() {
+                return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+            }
+
+            function addLogEntry(text) {
+                state.log.unshift({
+                    id: Date.now() + Math.random().toString(16).slice(2),
+                    turn: state.turn,
+                    time: getTimeStr(),
+                    text
+                });
+                if (state.log.length > 250) state.log.pop();
+                saveState();
+                renderLog();
+            }
+
+            function isStatusActive(statusId) {
+                const s = state.statuses.find(x => x.id === statusId);
+                return s ? (Number(s.turns) || 0) > 0 : false;
+            }
+
+            // 1. Render Header & Active Hero Card
+            function renderHeaderAndHero() {
+                const hero = getHeroObj(state.hero);
+                const atmanNow = getAtmanForTurn(state.turn);
+
+                document.getElementById('turn-value').textContent = state.turn;
+                document.getElementById('atman-header-value').textContent = `${atmanNow} / 10`;
+                document.getElementById('atman-header-bar').style.width = `${(atmanNow / 10) * 100}%`;
+
+                document.getElementById('active-hero-name').textContent = hero.name;
+                document.getElementById('active-hero-ability').textContent = hero.ability;
+                document.getElementById('hero-max-kavacha-badge').textContent = `Max Kavacha: ${hero.maxKavacha}`;
+                document.getElementById('reset-hero-name').textContent = hero.name;
+            }
+
+            // 2. Render 5 Dynamic Resource Counters
+            function renderResources() {
+                const grid = document.getElementById('resource-grid');
+                grid.innerHTML = '';
+
+                const healBlockActive = isStatusActive('heal-block');
+
+                RESOURCE_META.forEach(res => {
+                    const val = state.values[res.key] ?? 0;
+                    const maxCap = getMaxCap(res.key);
+                    const capText = maxCap !== null ? `${res.min}–${maxCap}` : `Min ${res.min}`;
+
+                    let extraHtml = '';
+                    if (res.key === 'prana' && healBlockActive) {
+                        extraHtml = `<div class="mt-1 text-center text-[10px] font-bold text-prana bg-prana/10 border border-prana/30 rounded-lg py-0.5 px-1.5">Heal Block: Can't restore Prana</div>`;
+                    } else if (res.key === 'tapasya') {
+                        extraHtml = `
+                            <div class="mt-1 text-center text-[9.5px] font-semibold text-tapasya bg-tapasya/10 border border-tapasya/30 rounded-lg py-1 px-1.5 leading-tight">
+                                Cost: 4 Atman (5 if Burned). Spend 3 to draw Divya Astra.
+                            </div>
+                        `;
+                    } else if (res.key === 'damage') {
+                        const mod = val % 5;
+                        const pct = Math.min(100, (mod / 5) * 100);
+                        const earned = Math.floor(val / 5);
+                        extraHtml = `
+                            <div class="mt-1.5">
+                                <div class="flex justify-between text-[10px] font-semibold text-damage mb-0.5">
+                                    <span>${mod} / 5 toward next +1 Tapasya</span>
+                                    ${earned > 0 ? `<span class="text-tapasya">(${earned} earned)</span>` : ''}
+                                </div>
+                                <div class="w-full h-1.5 bg-obsidian rounded-full overflow-hidden border border-borderSubtle">
+                                    <div class="h-full bg-damage transition-all duration-200" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = `stat-card ${res.fullWidth ? 'col-span-2' : ''} bg-surface border ${res.borderClass} rounded-2xl p-3 flex flex-col justify-between shadow-md`;
+
+                    const step5Html = res.hasStep5 ? `
+                        <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                            <button data-key="${res.key}" data-delta="-5" aria-label="Decrease ${res.label} by 5"
+                                class="tap-btn h-7 rounded-lg bg-obsidian/70 border border-borderSubtle/80 text-stone-400 hover:text-stone-200 font-semibold text-[11px] flex items-center justify-center transition">
+                                −5
+                            </button>
+                            <button data-key="${res.key}" data-delta="5" aria-label="Increase ${res.label} by 5"
+                                class="tap-btn h-7 rounded-lg bg-obsidian/70 border border-borderSubtle/80 text-stone-400 hover:text-saffron font-semibold text-[11px] flex items-center justify-center transition">
+                                +5
+                            </button>
+                        </div>
+                    ` : '';
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between mb-0.5">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-stone-300 truncate" title="${res.label}">
+                                    ${res.shortLabel || res.label}
+                                </span>
+                                <span class="text-[9.5px] font-semibold text-stone-400 bg-obsidian px-1.5 py-0.5 rounded border border-borderSubtle">${capText}</span>
+                            </div>
+                            <div class="text-center my-0.5">
+                                <span class="text-4xl font-extrabold tracking-tight ${res.colorClass} select-none">${val}</span>
+                            </div>
+                            ${extraHtml}
+                        </div>
+
+                        <div class="mt-2">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button data-key="${res.key}" data-delta="-1" aria-label="Decrease ${res.label} by 1"
+                                    class="tap-btn h-10 rounded-xl bg-obsidian border border-borderSubtle text-stone-200 hover:bg-surfaceHover font-bold text-xl flex items-center justify-center transition">
+                                    −1
+                                </button>
+                                <button data-key="${res.key}" data-delta="1" aria-label="Increase ${res.label} by 1"
+                                    class="tap-btn h-10 rounded-xl ${res.btnBg} border border-transparent font-bold text-xl flex items-center justify-center transition">
+                                    +1
+                                </button>
+                            </div>
+                            ${step5Html}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            // 3. Render Status Chips
+            function renderStatuses() {
+                const container = document.getElementById('status-chips-container');
+                container.innerHTML = '';
+
+                state.statuses.forEach(status => {
+                    const turns = Number(status.turns) || 0;
+                    const isActive = turns > 0;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.statusId = status.id;
+                    btn.title = status.hint || '';
+                    btn.className = isActive
+                        ? 'tap-btn status-active px-3.5 py-2 rounded-full text-xs font-bold bg-saffron text-obsidian border border-saffron transition flex items-center gap-1.5'
+                        : 'tap-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-obsidian text-stone-300 border border-borderSubtle hover:border-saffron/50 transition flex items-center gap-1.5';
+
+                    const turnLabel = turns === 1 ? '1 turn' : `${turns} turns`;
+                    btn.innerHTML = `
+                        <span class="w-2 h-2 rounded-full ${isActive ? 'bg-obsidian' : 'bg-stone-500'}"></span>
+                        <span>${escapeHtml(status.name)}${isActive ? ` • ${turnLabel}` : ''}</span>
+                    `;
+                    container.appendChild(btn);
+                });
+            }
+
+            // 4. Render Playtest Log
+            function renderLog() {
+                const container = document.getElementById('log-entries');
+                const badge = document.getElementById('log-count-badge');
+                badge.textContent = state.log.length;
+
+                if (state.log.length === 0) {
+                    container.innerHTML = `<div class="text-center text-stone-500 py-4 font-sans text-xs">No events logged yet. Adjust a stat or add a note!</div>`;
+                    return;
+                }
+
+                container.innerHTML = state.log.map(entry => `
+                    <div class="bg-obsidian/80 border border-borderSubtle/60 rounded-lg px-2.5 py-1.5 text-stone-200 leading-snug">
+                        <span class="text-saffron font-bold">[T${entry.turn}]</span>
+                        <span class="text-stone-500 text-[10px] mr-1">${entry.time}</span>
+                        <span>${escapeHtml(entry.text)}</span>
+                    </div>
+                `).join('');
+            }
+
+            function renderLogVisibility() {
+                const panel = document.getElementById('log-panel-content');
+                const chevron = document.getElementById('log-chevron');
+                if (state.logOpen) {
+                    panel.classList.remove('hidden');
+                    chevron.classList.add('rotate-180');
+                } else {
+                    panel.classList.add('hidden');
+                    chevron.classList.remove('rotate-180');
+                }
+            }
+
+            // 5. Render Hero Picker Modal Cards
+            function renderHeroPicker() {
+                const list = document.getElementById('hero-picker-list');
+                list.innerHTML = HEROES.map(h => {
+                    const selected = h.id === state.hero;
+                    return `
+                        <button type="button" data-select-hero="${h.id}" class="tap-btn w-full text-left p-3.5 rounded-2xl border transition ${
+                            selected
+                                ? 'bg-saffron/10 border-saffron shadow-md shadow-saffron/10'
+                                : 'bg-obsidian border-borderSubtle hover:border-saffron/50'
+                        }">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="font-display font-bold text-base ${selected ? 'text-saffron' : 'text-stone-100'}">${h.name}</span>
+                                ${selected ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-saffron text-obsidian">Active</span>` : ''}
+                            </div>
+                            <p class="text-xs text-stone-300 leading-snug mb-2">${escapeHtml(h.ability)}</p>
+                            <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded bg-prana/15 text-prana border border-prana/30">Prana 15</span>
+                                <span class="px-2 py-0.5 rounded bg-raksha/15 text-raksha border border-raksha/30">Raksha 3</span>
+                                <span class="px-2 py-0.5 rounded bg-kavacha/15 text-kavacha border border-kavacha/30">Kavacha ${h.startKavacha} (Max ${h.maxKavacha})</span>
+                                <span class="px-2 py-0.5 rounded bg-atman/15 text-atman border border-atman/30">Atman 4</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // Adjust Resource Value
+            function adjustResource(key, delta) {
+                const meta = RESOURCE_META.find(r => r.key === key);
+                if (!meta) return;
+
+                if (key === 'prana' && delta > 0 && isStatusActive('heal-block')) {
+                    showToast("Heal Block active: Can't restore Prana");
+                }
+
+                const prev = state.values[key] ?? 0;
+                const maxCap = getMaxCap(key);
+                let next = prev + delta;
+
+                if (next < meta.min) next = meta.min;
+                if (maxCap !== null && next > maxCap) next = maxCap;
+
+                if (next === prev) {
+                    showToast(`${meta.label} already at ${delta > 0 ? 'max' : 'min'} (${prev})`);
+                    return;
+                }
+
+                state.values[key] = next;
+                const actualDelta = next - prev;
+                const sign = actualDelta > 0 ? `+${actualDelta}` : `${actualDelta}`;
+                addLogEntry(`${meta.label} ${sign} (${prev} → ${next})`);
+
+                if (key === 'damage' && delta > 0) {
+                    const prevEarned = Math.floor(prev / 5);
+                    const nextEarned = Math.floor(next / 5);
+                    if (nextEarned > prevEarned) {
+                        const gained = nextEarned - prevEarned;
+                        showToast(`5 Direct Dmg reached! +${gained} Tapasya earned.`);
+                        addLogEntry(`Milestone: +${gained} Tapasya earned from Direct Damage`);
+                    }
+                }
+
+                saveState();
+                renderResources();
+            }
+
+            // Select Hero
+            function selectHero(heroId) {
+                const hero = getHeroObj(heroId);
+                state.hero = hero.id;
+
+                if (state.turn === 1) {
+                    state.values = getHeroStartingValues(hero.id);
+                    addLogEntry(`Hero set to ${hero.name} (Turn 1 defaults applied • Kavacha: ${state.values.kavacha}/${hero.maxKavacha})`);
+                    showToast(`${hero.name} selected (Turn 1 stats applied)`);
+                } else {
+                    if (state.values.kavacha > hero.maxKavacha) {
+                        state.values.kavacha = hero.maxKavacha;
+                    }
+                    addLogEntry(`Hero switched to ${hero.name} (Max Kavacha: ${hero.maxKavacha})`);
+                    showToast(`${hero.name} active • counters preserved`);
+                }
+
+                saveState();
+                renderHeaderAndHero();
+                renderResources();
+                document.getElementById('hero-picker-modal').classList.add('hidden');
+            }
+
+            // Reset Match
+            function resetMatch() {
+                const hero = getHeroObj(state.hero);
+                state.turn = 1;
+                state.values = getHeroStartingValues(state.hero);
+                state.statuses.forEach(s => { s.turns = 0; });
+                document.getElementById('burn-banner').classList.add('hidden');
+
+                addLogEntry(`--- Match Reset (${hero.name} • Atman 4/10 • Kavacha ${state.values.kavacha}/${hero.maxKavacha}) ---`);
+                saveState();
+                renderHeaderAndHero();
+                renderResources();
+                renderStatuses();
+                showToast(`Match reset for ${hero.name}`);
+            }
+
+            // Next Turn Progression
+            function advanceNextTurn() {
+                const burnWasActive = isStatusActive('burn');
+                state.turn += 1;
+                const atmanNow = getAtmanForTurn(state.turn);
+
+                const triggers = [];
+                const expired = [];
+
+                state.statuses.forEach(s => {
+                    const currentTurns = Number(s.turns) || 0;
+                    if (currentTurns > 0) {
+                        const remaining = currentTurns - 1;
+                        s.turns = remaining;
+                        const remText = remaining === 1 ? '1 turn left' : `${remaining} turns left`;
+                        triggers.push(`${s.name} ticked (${remText})`);
+                        if (remaining === 0) expired.push(s.name);
+                    }
+                });
+
+                addLogEntry(`Turn ${state.turn} started • Atman ${atmanNow} / 10`);
+                triggers.forEach(t => addLogEntry(t));
+                if (burnWasActive) {
+                    addLogEntry('Burn active: Take 1 damage directly to Prana');
+                    document.getElementById('burn-banner').classList.remove('hidden');
+                }
+                if (expired.length > 0) {
+                    addLogEntry(`Status expired: ${expired.join(', ')}`);
+                }
+
+                saveState();
+                renderHeaderAndHero();
+                renderResources();
+                renderStatuses();
+                showToast(`Turn ${state.turn} • Atman ${atmanNow} / 10`);
+            }
+
+            // Status Modal Controls
+            function openStatusModal(statusId) {
+                const status = state.statuses.find(s => s.id === statusId);
+                if (!status) return;
+                activeModalStatusId = statusId;
+                const turns = Number(status.turns) || 0;
+                document.getElementById('status-modal-title').textContent = status.name;
+                document.getElementById('status-modal-hint').textContent = status.hint || 'Custom status effect.';
+                document.getElementById('status-modal-current').textContent = turns > 0 ? `${turns} ${turns === 1 ? 'turn' : 'turns'} active` : 'Inactive';
+                document.getElementById('status-custom-turns-input').value = '';
+                document.getElementById('status-modal').classList.remove('hidden');
+            }
+
+            function closeStatusModal() {
+                activeModalStatusId = null;
+                document.getElementById('status-modal').classList.add('hidden');
+            }
+
+            function addTurnsToActiveStatus(amount) {
+                const status = state.statuses.find(s => s.id === activeModalStatusId);
+                if (!status || amount <= 0) return;
+                const prev = Number(status.turns) || 0;
+                const next = prev + amount;
+                status.turns = next;
+                addLogEntry(`Status "${status.name}" +${amount} ${amount === 1 ? 'turn' : 'turns'} (${prev} → ${next})`);
+                saveState();
+                renderStatuses();
+                renderResources();
+                closeStatusModal();
+                showToast(`${status.name}: ${next} ${next === 1 ? 'turn' : 'turns'}`);
+            }
+
+            // Settings Modal Inputs
+            function populateSettingsModal() {
+                const container = document.getElementById('settings-inputs');
+                container.innerHTML = RESOURCE_META.map(res => `
+                    <label class="block bg-obsidian border border-borderSubtle rounded-xl p-2.5">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider ${res.colorClass} mb-1">${res.shortLabel || res.label}</span>
+                        <input type="number" name="${res.key}" value="${state.defaults[res.key] ?? res.defaultVal}"
+                            class="w-full bg-surface border border-borderSubtle rounded-lg px-2.5 py-1.5 text-sm font-bold text-stone-100 focus:outline-none focus:border-saffron" />
+                    </label>
+                `).join('');
+            }
+
+            // Event Binding
+            function bindEvents() {
+                // Resource Buttons
+                document.getElementById('resource-grid').addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-key]');
+                    if (!btn) return;
+                    adjustResource(btn.dataset.key, parseInt(btn.dataset.delta, 10));
+                });
+
+                // Next Turn & Undo Turn
+                document.getElementById('next-turn-btn').addEventListener('click', advanceNextTurn);
+                document.getElementById('turn-dec').addEventListener('click', () => {
+                    if (state.turn > 1) {
+                        state.turn -= 1;
+                        const atmanNow = getAtmanForTurn(state.turn);
+                        addLogEntry(`Turn reverted to ${state.turn} • Atman ${atmanNow} / 10`);
+                        saveState();
+                        renderHeaderAndHero();
+                        renderResources();
+                    }
+                });
+
+                // Burn Banner Quick Apply
+                document.getElementById('apply-burn-dmg-btn').addEventListener('click', () => {
+                    adjustResource('prana', -1);
+                    addLogEntry('Applied Burn Draw Phase damage (-1 Prana)');
+                    document.getElementById('burn-banner').classList.add('hidden');
+                });
+                document.getElementById('dismiss-burn-banner-btn').addEventListener('click', () => {
+                    document.getElementById('burn-banner').classList.add('hidden');
+                });
+
+                // Hero Picker Modal
+                const heroModal = document.getElementById('hero-picker-modal');
+                document.getElementById('open-hero-picker-btn').addEventListener('click', () => {
+                    renderHeroPicker();
+                    heroModal.classList.remove('hidden');
+                });
+                document.getElementById('close-hero-picker-btn').addEventListener('click', () => heroModal.classList.add('hidden'));
+                heroModal.addEventListener('click', (e) => {
+                    if (e.target === heroModal) heroModal.classList.add('hidden');
+                    const card = e.target.closest('button[data-select-hero]');
+                    if (card) selectHero(card.dataset.selectHero);
+                });
+
+                // Player Aid Modal & Tabs
+                const aidModal = document.getElementById('player-aid-modal');
+                document.getElementById('open-aid-btn').addEventListener('click', () => aidModal.classList.remove('hidden'));
+                document.getElementById('close-aid-btn').addEventListener('click', () => aidModal.classList.add('hidden'));
+                aidModal.addEventListener('click', (e) => {
+                    if (e.target === aidModal) aidModal.classList.add('hidden');
+                    const tabBtn = e.target.closest('.aid-tab-btn');
+                    if (!tabBtn) return;
+                    const target = tabBtn.dataset.aidTab;
+
+                    document.querySelectorAll('.aid-tab-btn').forEach(b => {
+                        const active = b.dataset.aidTab === target;
+                        b.className = active
+                            ? 'aid-tab-btn tap-btn py-2 px-1 rounded-xl text-xs font-bold bg-saffron text-obsidian transition'
+                            : 'aid-tab-btn tap-btn py-2 px-1 rounded-xl text-xs font-semibold text-stone-300 hover:bg-surface transition';
+                    });
+                    document.querySelectorAll('.aid-tab-content').forEach(c => {
+                        c.classList.toggle('hidden', c.id !== `aid-tab-${target}`);
+                    });
+                });
+
+                // Status Chips & Modal
+                document.getElementById('status-chips-container').addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-status-id]');
+                    if (btn) openStatusModal(btn.dataset.statusId);
+                });
+                document.getElementById('close-status-modal-btn').addEventListener('click', closeStatusModal);
+                document.getElementById('status-modal').addEventListener('click', (e) => {
+                    if (e.target.id === 'status-modal') closeStatusModal();
+                    const btn = e.target.closest('button[data-add-turns]');
+                    if (btn) addTurnsToActiveStatus(parseInt(btn.dataset.addTurns, 10));
+                });
+                document.getElementById('status-custom-turns-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const val = parseInt(document.getElementById('status-custom-turns-input').value, 10);
+                    if (val > 0) addTurnsToActiveStatus(val);
+                });
+                document.getElementById('status-clear-btn').addEventListener('click', () => {
+                    const status = state.statuses.find(s => s.id === activeModalStatusId);
+                    if (!status) return;
+                    status.turns = 0;
+                    addLogEntry(`Status "${status.name}" cleared`);
+                    saveState();
+                    renderStatuses();
+                    renderResources();
+                    closeStatusModal();
+                    showToast(`${status.name} cleared`);
+                });
+
+                // Add Custom Status
+                document.getElementById('toggle-add-status-btn').addEventListener('click', () => {
+                    const form = document.getElementById('add-status-form');
+                    form.classList.toggle('hidden');
+                    if (!form.classList.contains('hidden')) {
+                        document.getElementById('custom-status-input').focus();
+                    }
+                });
+                document.getElementById('add-status-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const input = document.getElementById('custom-status-input');
+                    const name = input.value.trim();
+                    if (!name) return;
+                    state.statuses.push({ id: 'custom-' + Date.now(), name, turns: 1, hint: 'Custom status effect.' });
+                    input.value = '';
+                    e.target.classList.add('hidden');
+                    addLogEntry(`Added status "${name}" (1 turn)`);
+                    saveState();
+                    renderStatuses();
+                });
+
+                // Playtest Log Drawer
+                document.getElementById('toggle-log-btn').addEventListener('click', () => {
+                    state.logOpen = !state.logOpen;
+                    saveState();
+                    renderLogVisibility();
+                });
+                document.getElementById('quick-note-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const input = document.getElementById('quick-note-input');
+                    const note = input.value.trim();
+                    if (!note) return;
+                    addLogEntry(`Note: ${note}`);
+                    input.value = '';
+                    showToast('Note logged');
+                });
+                document.getElementById('copy-log-btn').addEventListener('click', () => {
+                    if (state.log.length === 0) {
+                        showToast('Log is empty');
+                        return;
+                    }
+                    const hero = getHeroObj(state.hero);
+                    const header = `TAPASYA TCG V2.8 Playtest Log — Hero: ${hero.name}\n` + '-'.repeat(42) + '\n';
+                    const lines = [...state.log].reverse().map(e => `[Turn ${e.turn}] (${e.time}) ${e.text}`).join('\n');
+                    const textarea = document.createElement('textarea');
+                    textarea.value = header + lines;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    try {
+                        document.execCommand('copy');
+                        showToast('Playtest log copied!');
+                    } catch (err) {
+                        showToast('Copy failed');
+                    }
+                    document.body.removeChild(textarea);
+                });
+                document.getElementById('clear-log-btn').addEventListener('click', () => {
+                    state.log = [];
+                    saveState();
+                    renderLog();
+                    showToast('Log cleared');
+                });
+
+                // Reset Modal
+                const resetModal = document.getElementById('reset-modal');
+                document.getElementById('open-reset-btn').addEventListener('click', () => resetModal.classList.remove('hidden'));
+                document.getElementById('cancel-reset-btn').addEventListener('click', () => resetModal.classList.add('hidden'));
+                document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                    resetModal.classList.add('hidden');
+                    resetMatch();
+                });
+
+                // Settings Modal
+                const settingsModal = document.getElementById('settings-modal');
+                document.getElementById('open-settings-btn').addEventListener('click', () => {
+                    populateSettingsModal();
+                    settingsModal.classList.remove('hidden');
+                });
+                document.getElementById('close-settings-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+                document.getElementById('restore-factory-defaults-btn').addEventListener('click', () => {
+                    state.defaults = getFactoryDefaults();
+                    populateSettingsModal();
+                    showToast('V2.8 defaults loaded');
+                });
+                document.getElementById('settings-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.target);
+                    RESOURCE_META.forEach(res => {
+                        const num = parseInt(formData.get(res.key), 10);
+                        state.defaults[res.key] = isNaN(num) ? res.defaultVal : num;
+                    });
+                    saveState();
+                    settingsModal.classList.add('hidden');
+                    showToast('Starting defaults saved!');
+                });
+            }
+
+            // Initialize App
+            loadState();
+            renderHeaderAndHero();
+            renderResources();
+            renderStatuses();
+            renderLog();
+            renderLogVisibility();
+            bindEvents();
+        })();
+    </script>
+</body>
+</html>
